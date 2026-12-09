@@ -46,7 +46,7 @@ add_library(
 target_compile_features(
 	"${PROJECT_NAME}"
 	PRIVATE
-		cxx_std_20
+		cxx_std_23
 )
 
 if("${CMAKE_CXX_COMPILER_ID}" STREQUAL "MSVC")
@@ -83,18 +83,29 @@ target_include_directories(
 		"${SOURCE_DIR}"
 )
 
-set(SKSE_SUPPORT_XBYAK ON)
+set(SKSE_SUPPORT_XBYAK ON CACHE BOOL "" FORCE)
 
-add_subdirectory("$ENV{CommonLibSSEPath_NG}" CommonLibSSE EXCLUDE_FROM_ALL)
+if(PIE_COMMONLIB_ROOT)
+	set(COMMONLIB_PREBUILT OFF CACHE BOOL "" FORCE)
+	set(COMMONLIB_ENABLE_IPO OFF CACHE BOOL "" FORCE)
+	add_subdirectory("${PIE_COMMONLIB_ROOT}" "${CMAKE_BINARY_DIR}/CommonLibSSE" EXCLUDE_FROM_ALL)
+	target_link_libraries(
+		"${PROJECT_NAME}"
+		PRIVATE
+			CommonLibSSE::CommonLibSSE
+	)
+else()
+	add_subdirectory("$ENV{CommonLibSSEPath_NG}" CommonLibSSE EXCLUDE_FROM_ALL)
 
-find_package(xbyak REQUIRED CONFIG)
+	find_package(xbyak REQUIRED CONFIG)
 
-target_link_libraries(
-	"${PROJECT_NAME}"
-	PRIVATE
-		CommonLibSSE::CommonLibSSE
-		xbyak::xbyak
-)
+	target_link_libraries(
+		"${PROJECT_NAME}"
+		PRIVATE
+			CommonLibSSE::CommonLibSSE
+			xbyak::xbyak
+	)
+endif()
 
 target_precompile_headers(
 	"${PROJECT_NAME}"
